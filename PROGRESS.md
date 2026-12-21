@@ -10,17 +10,17 @@
 | 4. API | Complete | Authenticated upload, SSE ask endpoint, list/delete; SQLite catalog and Qdrant REST vector adapter; per-user duplicate and ownership checks. Security hardening/rate limits continue in Phase 7. |
 | 5. Frontend | Complete | Responsive React/Vite document library, bearer-token input, upload/delete, streamed chat, source cards, and answer citation links that jump to file/page evidence. |
 | 6. Evaluation | Complete | 30 questions (25 answerable, 5 unanswerable), 25 fact chunks; deterministic offline dense-only vs dense+BM25+RRF+lexical-reranker benchmark and regression test. |
-| 7. Security and reliability | Complete | API-key authentication, constant-time token checks, per-user limits, production key validation, filename/content safeguards, request IDs and structured error logging. |
-| 8. Tests, Docker and CI | Complete | Backend and frontend validation pass locally; Dockerfiles, Compose and GitHub Actions added. Compose execution is not validated because Docker is unavailable here. |
-| 9. Deployment | Pending | External account/provider and persistent infrastructure may be required. |
-| 10. Documentation | Pending | README, interview prep, screenshots only if actually captured, measured resume bullets. |
+| 7. Security and reliability | Complete | API-key authentication, owner-scoped catalog/vector retrieval, per-user limits, production key validation, filename/content safeguards, prompt-injection boundaries, request IDs and structured error logging; API tests cover isolation and configured limits. |
+| 8. Tests, Docker and CI | Complete, CI pending | 23 backend tests, Ruff, frontend build, Dockerfiles and Compose; GitHub Actions includes backend/frontend Docker builds. Docker and hosted Actions cannot be run without Docker or a GitHub remote. |
+| 9. Deployment | Blocked | Requires a GitHub remote/authenticated push and host account; public deployment also needs persistent SQLite/Qdrant storage and a reachable model service. |
+| 10. Documentation | Complete | README setup, measured results and limitations; 20 interview Q&As and three evidence-backed resume bullets. No screenshot fabricated; no end-to-end deployment was available to capture. |
 
 ## Environment notes
 
 - Workspace started empty and was not a Git repository.
 - Python 3.11, Node.js/npm and Git are available.
 - Docker is not installed/available here; Compose execution cannot be validated in this environment.
-- No hosted model credentials, GitHub remote, or hosting account has been provided.
+- No Git remote, hosted model credentials, or hosting account has been provided.
 
 ## Validation and release log
 
@@ -35,3 +35,7 @@ claimed until it has actually been run.
 - Phase 5 validation: `npm run build` — passed (Vite 8.4.4); backend regression `python -m pytest` — 14 passed; Ruff — passed. React 19.3.1, Vite 8.4.4, and plugin-react 6.3.1 resolved from npm registry metadata. No external font assets are loaded.
 - Phase 6 validation: evaluation runner completed; `python -m pytest` — 16 passed; Ruff — passed. On this in-process deterministic-hash benchmark, vector-only vs hybrid hit@5 was 0.92 vs 0.92, MRR@5 was 0.7733 vs 0.9000, evidence-support proxy was 0.92 vs 0.92, and unanswerable false-accept rate was 0/5 for both. Median latency was 4.383 ms vs 13.123 ms; p95 was 16.596 ms vs 27.687 ms. These are local retrieval-only measurements, not live LLM or production results; details are in `eval/results.json`.
 - Security validation: `python -m pytest` — 20 passed; Ruff — passed; `npm run build` — passed.
+- Security audit follow-up: API tests now cover per-user document caps, question-size limits, rejection of foreign document IDs, no cross-user answer leakage, and JSON-serialized injection-shaped evidence. `python -m pytest -q` — 23 passed.
+- Evaluation rerun: 30 questions (25 answerable, 5 unanswerable), 25 chunks. Dense-only vs hybrid hit@5 0.9200 vs 0.9200, MRR@5 0.7733 vs 0.9000, support proxy 0.9200 vs 0.9200, false accepts 0/5 vs 0/5, median 0.546 vs 1.395 ms, p95 0.927 vs 3.058 ms. Results are offline retrieval-only measurements in `eval/results.json`.
+- Documentation: `README.md` and `docs/interview-prep.md` added. No screenshot is included because a running end-to-end deployment was not available.
+- CI follow-up: added backend and frontend container image builds to GitHub Actions. Workflow results and Docker image builds remain unverified because there is no Git remote and Docker is unavailable locally.

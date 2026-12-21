@@ -59,6 +59,8 @@ def api_client(tmp_path) -> TestClient:
             database_path=str(tmp_path / "catalog.sqlite3"),
             embedding_dimension=2,
             max_upload_bytes=1024,
+            max_documents_per_user=1,
+            max_question_chars=64,
         ),
         runtime,
     )
@@ -155,3 +157,57 @@ def test_upload_byte_limit_and_request_id(api_client: TestClient) -> None:
     assert too_large.status_code == 413
     health = api_client.get("/health")
     assert health.headers["x-request-id"]
+
+
+def test_document_limit_is_per_user(api_client: TestClient) -> None:
+    upload(api_client)
+    over_limit = api_client.post(
+        "/api/documents",
+        headers=headers(),
+        files={"file": ("second.md", b"# Second\nUnique content.", "text/markdown")},
+    )
+    bob_upload = api_client.post(
+        "/api/documents",
+        headers=headers("bob-token"),
+        files={"file": ("second.md", b"# Second\nUnique content.", "text/markdown")},
+    )
+
+    assert over_limit.status_code == 429
+    assert bob_upload.status_code == 201
+
+
+def test_ask_rejects_foreign_documents_and_question_over_limit(
+    api_client: TestClient,
+) -> None:
+    document = upload(api_client)
+
+    foreign_document = api_client.post(
+        "/api/ask",
+        headers=headers("bob-token"),
+        json={"question": "What is in this file?", "document_ids": [document["id"]]},
+    )
+    over_limit = api_client.post(
+        "/api/ask",
+        headers=headers(),
+        json={"question": "x" * 65},
+    )
+
+    assert foreign_document.status_code == 404
+    assert over_limit.status_code == 413
+
+
+def test_ask_without_selected_docs_does_not_expose_another_users_content(
+    api_client: TestClient,
+) -> None:
+    upload(api_client)
+
+    response = api_client.post(
+        "/api/ask",
+        headers=headers("bob-token"),
+        json={"question": "What is the retention period?"},
+    )
+
+    assert response.status_code == 200
+    assert "I don't know based on the uploaded documents." in response.text
+    assert "Retention is 30 days." not in response.text
+    assert '"citations": []' in response.text

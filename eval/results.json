@@ -11,8 +11,8 @@
       "mrr_at_5": 0.7733,
       "faithfulness_support_proxy": 0.92,
       "unanswerable_false_accept_rate": 0.0,
-      "latency_ms_median": 4.383,
-      "latency_ms_p95": 16.596,
+      "latency_ms_median": 0.546,
+      "latency_ms_p95": 0.927,
       "queries": 30,
       "answerable_queries": 25,
       "unanswerable_queries": 5
@@ -22,8 +22,8 @@
       "mrr_at_5": 0.9,
       "faithfulness_support_proxy": 0.92,
       "unanswerable_false_accept_rate": 0.0,
-      "latency_ms_median": 13.123,
-      "latency_ms_p95": 27.687,
+      "latency_ms_median": 1.395,
+      "latency_ms_p95": 3.058,
       "queries": 30,
       "answerable_queries": 25,
       "unanswerable_queries": 5
