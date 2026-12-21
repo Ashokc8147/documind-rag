@@ -8,7 +8,7 @@
 | 2. Ingestion | Complete | PDF physical pages; DOCX/Markdown logical pages; bounded overlapping chunking; SHA-256 content identity; malformed/empty/unsupported input rejection; per-user duplicate enforcement now wired to the catalog. |
 | 3. Retrieval and generation | Complete | Ollama model adapters behind protocols; owner-filtered dense + BM25 retrieval, reciprocal-rank fusion, lexical fallback/cross-encoder reranker seam, prompt injection instructions, citation IDs, and retrieval-score abstention. |
 | 4. API | Complete | Authenticated upload, SSE ask endpoint, list/delete; SQLite catalog and Qdrant REST vector adapter; per-user duplicate and ownership checks. Security hardening/rate limits continue in Phase 7. |
-| 5. Frontend | Pending | Upload, chat, streaming answers and clickable sources. |
+| 5. Frontend | Complete | Responsive React/Vite document library, bearer-token input, upload/delete, streamed chat, source cards, and answer citation links that jump to file/page evidence. |
 | 6. Evaluation | Pending | 30+ answerable/unanswerable cases; baseline comparison and honest metrics. |
 | 7. Security and reliability | Pending | Auth, isolation, limits, injection defenses, error reporting and logs. |
 | 8. Tests, Docker and CI | Pending | pytest, Ruff, frontend build, Compose, GitHub Actions. |
@@ -32,3 +32,4 @@ claimed until it has actually been run.
 - Phase 2 validation: `python -m pytest` — 7 passed; `ruff check backend/app backend/tests` — passed.
 - Phase 3 validation: `python -m pytest` — 10 passed; `ruff check backend/app backend/tests` — passed. Tests use fake model/vector adapters; no live Ollama/Qdrant calls made.
 - Phase 4 validation: `python -m pytest` — 14 passed; `ruff check backend/app backend/tests` — passed. Qdrant REST contract is covered with an HTTP mock; no external services were available.
+- Phase 5 validation: `npm run build` — passed (Vite 8.4.4); backend regression `python -m pytest` — 14 passed; Ruff — passed. React 19.3.1, Vite 8.4.4, and plugin-react 6.3.1 resolved from npm registry metadata. No external font assets are loaded.
