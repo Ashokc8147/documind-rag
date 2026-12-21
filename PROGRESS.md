@@ -1,0 +1,29 @@
+# DocuMind build progress
+
+## Phase status
+
+| Phase | Status | Evidence / notes |
+|---|---|---|
+| 1. Architecture plan | Complete | `docs/architecture.md` records components, flows, layout, pagination, persistence, retrieval, evaluation, and hosting trade-offs. Official FastAPI, Qdrant, Ollama, Render, React, Vite, PyPI, and npm sources checked. |
+| 2. Ingestion | Pending | PDF, DOCX, Markdown; page-aware chunking and idempotent duplicate handling. |
+| 3. Retrieval and generation | Pending | Dense + BM25, rank fusion, reranking, grounded prompt and citations. |
+| 4. API | Pending | Upload, ask/SSE, list and delete. |
+| 5. Frontend | Pending | Upload, chat, streaming answers and clickable sources. |
+| 6. Evaluation | Pending | 30+ answerable/unanswerable cases; baseline comparison and honest metrics. |
+| 7. Security and reliability | Pending | Auth, isolation, limits, injection defenses, error reporting and logs. |
+| 8. Tests, Docker and CI | Pending | pytest, Ruff, frontend build, Compose, GitHub Actions. |
+| 9. Deployment | Pending | External account/provider and persistent infrastructure may be required. |
+| 10. Documentation | Pending | README, interview prep, screenshots only if actually captured, measured resume bullets. |
+
+## Environment notes
+
+- Workspace started empty and was not a Git repository.
+- Python 3.11, Node.js/npm and Git are available.
+- Docker is not installed/available here; Compose execution cannot be validated in this environment.
+- No hosted model credentials, GitHub remote, or hosting account has been provided.
+
+## Validation and release log
+
+Validation commands, test outcomes, metric results, commits, and any deployment blockers
+will be recorded here as each phase is completed. No benchmark or deployment result is
+claimed until it has actually been run.
