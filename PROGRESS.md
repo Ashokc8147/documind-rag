@@ -5,7 +5,7 @@
 | Phase | Status | Evidence / notes |
 |---|---|---|
 | 1. Architecture plan | Complete | `docs/architecture.md` records components, flows, layout, pagination, persistence, retrieval, evaluation, and hosting trade-offs. Official FastAPI, Qdrant, Ollama, Render, React, Vite, PyPI, and npm sources checked. |
-| 2. Ingestion | Pending | PDF, DOCX, Markdown; page-aware chunking and idempotent duplicate handling. |
+| 2. Ingestion | Complete | PDF physical pages; DOCX/Markdown logical pages; bounded overlapping chunking; SHA-256 content identity; malformed/empty/unsupported input rejection. Duplicate enforcement is wired to the catalog in Phase 4. |
 | 3. Retrieval and generation | Pending | Dense + BM25, rank fusion, reranking, grounded prompt and citations. |
 | 4. API | Pending | Upload, ask/SSE, list and delete. |
 | 5. Frontend | Pending | Upload, chat, streaming answers and clickable sources. |
@@ -27,3 +27,6 @@
 Validation commands, test outcomes, metric results, commits, and any deployment blockers
 will be recorded here as each phase is completed. No benchmark or deployment result is
 claimed until it has actually been run.
+
+- Phase 1 commit: `17d57df` (`docs: define DocuMind architecture and build plan`).
+- Phase 2 validation: `python -m pytest` — 7 passed; `ruff check backend/app backend/tests` — passed.
