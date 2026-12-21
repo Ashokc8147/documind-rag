@@ -6,7 +6,7 @@
 |---|---|---|
 | 1. Architecture plan | Complete | `docs/architecture.md` records components, flows, layout, pagination, persistence, retrieval, evaluation, and hosting trade-offs. Official FastAPI, Qdrant, Ollama, Render, React, Vite, PyPI, and npm sources checked. |
 | 2. Ingestion | Complete | PDF physical pages; DOCX/Markdown logical pages; bounded overlapping chunking; SHA-256 content identity; malformed/empty/unsupported input rejection. Duplicate enforcement is wired to the catalog in Phase 4. |
-| 3. Retrieval and generation | Pending | Dense + BM25, rank fusion, reranking, grounded prompt and citations. |
+| 3. Retrieval and generation | Complete | Ollama model adapters behind protocols; owner-filtered dense + BM25 retrieval, reciprocal-rank fusion, lexical fallback/cross-encoder reranker seam, prompt injection instructions, citation IDs, and retrieval-score abstention. |
 | 4. API | Pending | Upload, ask/SSE, list and delete. |
 | 5. Frontend | Pending | Upload, chat, streaming answers and clickable sources. |
 | 6. Evaluation | Pending | 30+ answerable/unanswerable cases; baseline comparison and honest metrics. |
@@ -30,3 +30,4 @@ claimed until it has actually been run.
 
 - Phase 1 commit: `17d57df` (`docs: define DocuMind architecture and build plan`).
 - Phase 2 validation: `python -m pytest` — 7 passed; `ruff check backend/app backend/tests` — passed.
+- Phase 3 validation: `python -m pytest` — 10 passed; `ruff check backend/app backend/tests` — passed. Tests use fake model/vector adapters; no live Ollama/Qdrant calls made.
