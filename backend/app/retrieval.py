@@ -11,6 +11,13 @@ from rank_bm25 import BM25Okapi
 
 from app.providers import EmbeddingProvider
 
+STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "did", "do", "does",
+    "for", "from", "how", "i", "in", "is", "it", "me", "of", "on", "or", "our",
+    "the", "their", "them", "there", "these", "this", "to", "was", "were", "what",
+    "when", "where", "which", "who", "why", "with", "you", "your",
+}
+
 
 @dataclass(frozen=True)
 class ChunkRecord:
@@ -42,7 +49,11 @@ class Reranker(Protocol):
 
 
 def tokenize(text: str) -> list[str]:
-    return re.findall(r"[\w'-]+", text.casefold())
+    return [
+        term
+        for term in re.findall(r"[\w'-]+", text.casefold())
+        if term not in STOP_WORDS
+    ]
 
 
 class LexicalReranker:

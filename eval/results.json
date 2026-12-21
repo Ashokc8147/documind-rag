@@ -1,0 +1,32 @@
+{
+  "benchmark": "DocuMind local retrieval benchmark v1",
+  "embedding": "deterministic SHA-256 feature hashing (256 dimensions), no learned model",
+  "faithfulness_note": "Lexical recall of gold-answer tokens in retrieved evidence; this is a support proxy, not an LLM faithfulness judge.",
+  "latency_note": "In-process retrieval only; excludes network, parsing, generation, and reranker model loading.",
+  "top_k": 5,
+  "corpus_chunks": 25,
+  "results": {
+    "vector_only": {
+      "hit_rate_at_5": 0.92,
+      "mrr_at_5": 0.7733,
+      "faithfulness_support_proxy": 0.92,
+      "unanswerable_false_accept_rate": 0.0,
+      "latency_ms_median": 4.383,
+      "latency_ms_p95": 16.596,
+      "queries": 30,
+      "answerable_queries": 25,
+      "unanswerable_queries": 5
+    },
+    "hybrid_reranked": {
+      "hit_rate_at_5": 0.92,
+      "mrr_at_5": 0.9,
+      "faithfulness_support_proxy": 0.92,
+      "unanswerable_false_accept_rate": 0.0,
+      "latency_ms_median": 13.123,
+      "latency_ms_p95": 27.687,
+      "queries": 30,
+      "answerable_queries": 25,
+      "unanswerable_queries": 5
+    }
+  }
+}

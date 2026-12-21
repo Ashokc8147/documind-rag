@@ -1,0 +1,30 @@
+{"id":"q01","question":"When does the standard production release happen?","expected_chunk_ids":["ops-1"],"answer":"Tuesday at 09:00 UTC","unanswerable":false}
+{"id":"q02","question":"How long before a major launch is the code freeze?","expected_chunk_ids":["ops-2"],"answer":"48 hours before each major release","unanswerable":false}
+{"id":"q03","question":"How quickly should the on-call person acknowledge an alert?","expected_chunk_ids":["ops-3"],"answer":"within 10 minutes","unanswerable":false}
+{"id":"q04","question":"What is the target time to roll back a deployment?","expected_chunk_ids":["ops-4"],"answer":"within 15 minutes","unanswerable":false}
+{"id":"q05","question":"At what time is the weekly maintenance window?","expected_chunk_ids":["ops-5"],"answer":"Sunday from 02:00 to 04:00 UTC","unanswerable":false}
+{"id":"q06","question":"Does every staff login need a second factor?","expected_chunk_ids":["sec-1"],"answer":"Multi-factor authentication is required for every employee account","unanswerable":false}
+{"id":"q07","question":"What is the lifetime of a personal access token?","expected_chunk_ids":["sec-2"],"answer":"90 days after they are issued","unanswerable":false}
+{"id":"q08","question":"How soon must a suspected phishing email be reported?","expected_chunk_ids":["sec-3"],"answer":"within one hour","unanswerable":false}
+{"id":"q09","question":"Which encryption standard protects backups at rest?","expected_chunk_ids":["sec-4"],"answer":"AES-256","unanswerable":false}
+{"id":"q10","question":"How often do administrators recertify elevated permissions?","expected_chunk_ids":["sec-5"],"answer":"quarterly","unanswerable":false}
+{"id":"q11","question":"How many weeks of paid parental time are offered?","expected_chunk_ids":["people-1"],"answer":"16 weeks of paid leave","unanswerable":false}
+{"id":"q12","question":"What is the yearly home workspace allowance?","expected_chunk_ids":["people-2"],"answer":"500 dollars per calendar year","unanswerable":false}
+{"id":"q13","question":"How much is the annual employee training budget?","expected_chunk_ids":["people-3"],"answer":"1,200 dollars","unanswerable":false}
+{"id":"q14","question":"What are the team's common working hours in local time?","expected_chunk_ids":["people-4"],"answer":"10:00 to 15:00","unanswerable":false}
+{"id":"q15","question":"By when should a purchase receipt be expensed?","expected_chunk_ids":["people-5"],"answer":"within 30 days","unanswerable":false}
+{"id":"q16","question":"How frequently is the search index refreshed?","expected_chunk_ids":["product-1"],"answer":"every 5 minutes","unanswerable":false}
+{"id":"q17","question":"What is the largest file I can upload?","expected_chunk_ids":["product-2"],"answer":"10 megabytes per file","unanswerable":false}
+{"id":"q18","question":"When do deleted files disappear from backups?","expected_chunk_ids":["product-3"],"answer":"backups expire within 30 days","unanswerable":false}
+{"id":"q19","question":"Which document formats can I add?","expected_chunk_ids":["product-4"],"answer":"PDF, DOCX, and Markdown","unanswerable":false}
+{"id":"q20","question":"Are citation page numbers actual pages for Word documents?","expected_chunk_ids":["product-5"],"answer":"DOCX citations use labeled logical pages","unanswerable":false}
+{"id":"q21","question":"How far in advance do employees need to reserve business trips?","expected_chunk_ids":["travel-1"],"answer":"at least 14 days in advance","unanswerable":false}
+{"id":"q22","question":"What cabin class is permitted on a short flight?","expected_chunk_ids":["travel-2"],"answer":"Economy class for flights shorter than 6 hours","unanswerable":false}
+{"id":"q23","question":"What daily meal allowance applies while travelling?","expected_chunk_ids":["travel-3"],"answer":"65 dollars per travel day","unanswerable":false}
+{"id":"q24","question":"What is the nightly accommodation reimbursement limit?","expected_chunk_ids":["travel-4"],"answer":"up to 220 dollars per night","unanswerable":false}
+{"id":"q25","question":"Who must authorize an overseas work trip?","expected_chunk_ids":["travel-5"],"answer":"the employee's manager","unanswerable":false}
+{"id":"q26","question":"What is Acme's current stock ticker price?","expected_chunk_ids":[],"answer":"","unanswerable":true}
+{"id":"q27","question":"Which country won the 2034 World Cup?","expected_chunk_ids":[],"answer":"","unanswerable":true}
+{"id":"q28","question":"What is Maria's favorite color?","expected_chunk_ids":[],"answer":"","unanswerable":true}
+{"id":"q29","question":"Describe the orbital period of Europa.","expected_chunk_ids":[],"answer":"","unanswerable":true}
+{"id":"q30","question":"What is the boiling point on Mars?","expected_chunk_ids":[],"answer":"","unanswerable":true}
