@@ -1,0 +1,63 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.1
+    restart: unless-stopped
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    ports:
+      - "6333:6333"
+
+  ollama:
+    image: ollama/ollama:0.11.11
+    restart: unless-stopped
+    volumes:
+      - ollama_storage:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  ollama-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - ollama
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        until curl -fsS http://ollama:11434/api/tags >/dev/null; do sleep 2; done;
+        curl -fsS http://ollama:11434/api/pull -d '{"name":"nomic-embed-text"}';
+        curl -fsS http://ollama:11434/api/pull -d '{"name":"qwen3:4b"}'
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+      - ollama
+      - ollama-init
+    environment:
+      APP_ENV: development
+      API_KEYS: ${API_KEYS:-local-demo-key:demo-user}
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://ollama:11434
+      DATABASE_PATH: /data/documind.sqlite3
+      ALLOWED_ORIGINS: http://localhost
+    volumes:
+      - backend_data:/data
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  qdrant_storage:
+  ollama_storage:
+  backend_data:

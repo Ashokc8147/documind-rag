@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import zipfile
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -15,6 +16,9 @@ SUPPORTED_TYPES = {".pdf", ".docx", ".md", ".markdown"}
 WORD_LIMIT_PER_LOGICAL_PAGE = 600
 DEFAULT_CHUNK_WORDS = 220
 DEFAULT_OVERLAP_WORDS = 40
+MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_DOCX_PARTS = 2000
+MAX_PDF_PAGES = 1000
 
 
 @dataclass(frozen=True)
@@ -69,13 +73,25 @@ def extract_pages(filename: str, content: bytes) -> list[ExtractedPage]:
             raise ValueError("The PDF could not be read.") from exc
         if reader.is_encrypted:
             raise ValueError("Encrypted PDFs are not supported.")
+        if len(reader.pages) > MAX_PDF_PAGES:
+            raise ValueError(f"PDF exceeds the {MAX_PDF_PAGES}-page limit.")
         pages = [
             ExtractedPage(number=index, page_type="physical", text=page.extract_text() or "")
             for index, page in enumerate(reader.pages, start=1)
         ]
     elif suffix == ".docx":
         try:
+            with zipfile.ZipFile(BytesIO(content)) as archive:
+                entries = archive.infolist()
+                if len(entries) > MAX_DOCX_PARTS:
+                    raise ValueError("DOCX contains too many internal parts.")
+                if sum(entry.file_size for entry in entries) > MAX_DOCX_UNCOMPRESSED_BYTES:
+                    raise ValueError("DOCX expands beyond the 50 MB processing limit.")
+                if "word/document.xml" not in archive.namelist():
+                    raise ValueError("The uploaded DOCX is missing its document body.")
             document = WordDocument(BytesIO(content))
+        except ValueError:
+            raise
         except Exception as exc:
             raise ValueError("The DOCX file could not be read.") from exc
         text = "\n".join(paragraph.text for paragraph in document.paragraphs)

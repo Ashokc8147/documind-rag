@@ -4,6 +4,8 @@ import asyncio
 import hmac
 import json
 import logging
+import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -12,7 +14,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.api_models import AskRequest, CitationResponse, DocumentResponse, HealthResponse
@@ -27,6 +29,7 @@ from app.retrieval import (
     LexicalReranker,
     Reranker,
 )
+from app.security import UserRateLimiter
 from app.storage import (
     Catalog,
     DocumentRecord,
@@ -93,6 +96,13 @@ def _safe_filename(filename: str | None) -> str:
 
 def create_app(settings: Settings | None = None, runtime: Runtime | None = None) -> FastAPI:
     config = settings or Settings()
+    api_keys = config.api_key_entries()
+    if config.app_env.strip().casefold() == "production":
+        if not api_keys or any(len(token) < 32 for token in api_keys):
+            raise ValueError(
+                "Production requires configured API keys of at least 32 characters."
+            )
+    rate_limiter = UserRateLimiter(config.rate_limit_per_minute)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -110,17 +120,60 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         allow_headers=["Authorization", "Content-Type"],
     )
 
+    @app.middleware("http")
+    async def request_logging(request: Request, call_next):
+        request_id = uuid.uuid4().hex
+        request.state.request_id = request_id
+        started = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "request_complete request_id=%s method=%s path=%s status=%d duration_ms=%.2f",
+            request_id,
+            request.method,
+            request.url.path,
+            response.status_code,
+            (time.perf_counter() - started) * 1000,
+        )
+        return response
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unavailable")
+        logger.exception(
+            "request_failed request_id=%s method=%s path=%s",
+            request_id,
+            request.method,
+            request.url.path,
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error.", "request_id": request_id},
+            headers={"X-Request-ID": request_id},
+        )
+
     def current_user(
         credentials: Annotated[
             HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
         ],
     ) -> str:
         if credentials is None or credentials.scheme.lower() != "bearer":
-            raise HTTPException(status_code=401, detail="Bearer token required.")
-        for token, owner_id in config.api_key_entries().items():
-            if hmac.compare_digest(credentials.credentials, token):
+            raise HTTPException(
+                status_code=401,
+                detail="Bearer token required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        for token, owner_id in api_keys.items():
+            if hmac.compare_digest(
+                credentials.credentials.encode("utf-8"), token.encode("ascii")
+            ):
+                rate_limiter.check(owner_id)
                 return owner_id
-        raise HTTPException(status_code=401, detail="Invalid bearer token.")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid bearer token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     def get_runtime(request: Request) -> Runtime:
         return request.app.state.runtime

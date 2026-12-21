@@ -124,6 +124,7 @@ def test_ask_stream_includes_grounded_answer_and_clickable_citation(
 def test_auth_upload_validation_and_document_scope(api_client: TestClient) -> None:
     unauthenticated = api_client.get("/api/documents")
     assert unauthenticated.status_code == 401, unauthenticated.text
+    assert unauthenticated.headers["www-authenticate"] == "Bearer"
     assert api_client.get("/api/documents", headers=headers("wrong")).status_code == 401
     assert (
         api_client.post(
@@ -142,3 +143,15 @@ def test_auth_upload_validation_and_document_scope(api_client: TestClient) -> No
         ).status_code
         == 404
     )
+
+
+def test_upload_byte_limit_and_request_id(api_client: TestClient) -> None:
+    too_large = api_client.post(
+        "/api/documents",
+        headers=headers(),
+        files={"file": ("large.md", b"x" * 1025, "text/markdown")},
+    )
+
+    assert too_large.status_code == 413
+    health = api_client.get("/health")
+    assert health.headers["x-request-id"]

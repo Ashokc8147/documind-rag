@@ -1,5 +1,6 @@
 """Typed application configuration."""
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +9,6 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     api_keys: str = ""
-    auth_secret: str = ""
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
     qdrant_collection: str = "documind_chunks"
@@ -16,13 +16,13 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     chat_model: str = "qwen3:4b"
     embedding_model: str = "nomic-embed-text"
-    embedding_dimension: int = 768
+    embedding_dimension: int = Field(default=768, gt=0)
     reranker_enabled: bool = False
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    max_upload_bytes: int = 10 * 1024 * 1024
-    max_documents_per_user: int = 100
-    max_question_chars: int = 2000
-    rate_limit_per_minute: int = 30
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    max_documents_per_user: int = Field(default=100, gt=0)
+    max_question_chars: int = Field(default=2000, gt=0, le=2000)
+    rate_limit_per_minute: int = Field(default=30, gt=0)
     allowed_origins: str = "http://localhost:5173"
 
     def api_key_entries(self) -> dict[str, str]:
@@ -31,8 +31,18 @@ class Settings(BaseSettings):
             if not item.strip():
                 continue
             token, separator, owner_id = item.strip().partition(":")
-            if not separator or not token or not owner_id:
+            if (
+                not separator
+                or not token
+                or not owner_id
+                or not token.isascii()
+                or any(char.isspace() for char in token)
+                or ":" in owner_id
+                or any(ord(char) < 32 for char in owner_id)
+            ):
                 raise ValueError("API_KEYS entries must use token:user_id format.")
+            if token in entries:
+                raise ValueError("API_KEYS contains a duplicate token.")
             entries[token] = owner_id
         return entries
 

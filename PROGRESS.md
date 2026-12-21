@@ -10,8 +10,8 @@
 | 4. API | Complete | Authenticated upload, SSE ask endpoint, list/delete; SQLite catalog and Qdrant REST vector adapter; per-user duplicate and ownership checks. Security hardening/rate limits continue in Phase 7. |
 | 5. Frontend | Complete | Responsive React/Vite document library, bearer-token input, upload/delete, streamed chat, source cards, and answer citation links that jump to file/page evidence. |
 | 6. Evaluation | Complete | 30 questions (25 answerable, 5 unanswerable), 25 fact chunks; deterministic offline dense-only vs dense+BM25+RRF+lexical-reranker benchmark and regression test. |
-| 7. Security and reliability | Pending | Auth, isolation, limits, injection defenses, error reporting and logs. |
-| 8. Tests, Docker and CI | Pending | pytest, Ruff, frontend build, Compose, GitHub Actions. |
+| 7. Security and reliability | Complete | API-key authentication, constant-time token checks, per-user limits, production key validation, filename/content safeguards, request IDs and structured error logging. |
+| 8. Tests, Docker and CI | Complete | Backend and frontend validation pass locally; Dockerfiles, Compose and GitHub Actions added. Compose execution is not validated because Docker is unavailable here. |
 | 9. Deployment | Pending | External account/provider and persistent infrastructure may be required. |
 | 10. Documentation | Pending | README, interview prep, screenshots only if actually captured, measured resume bullets. |
 
@@ -34,3 +34,4 @@ claimed until it has actually been run.
 - Phase 4 validation: `python -m pytest` — 14 passed; `ruff check backend/app backend/tests` — passed. Qdrant REST contract is covered with an HTTP mock; no external services were available.
 - Phase 5 validation: `npm run build` — passed (Vite 8.4.4); backend regression `python -m pytest` — 14 passed; Ruff — passed. React 19.3.1, Vite 8.4.4, and plugin-react 6.3.1 resolved from npm registry metadata. No external font assets are loaded.
 - Phase 6 validation: evaluation runner completed; `python -m pytest` — 16 passed; Ruff — passed. On this in-process deterministic-hash benchmark, vector-only vs hybrid hit@5 was 0.92 vs 0.92, MRR@5 was 0.7733 vs 0.9000, evidence-support proxy was 0.92 vs 0.92, and unanswerable false-accept rate was 0/5 for both. Median latency was 4.383 ms vs 13.123 ms; p95 was 16.596 ms vs 27.687 ms. These are local retrieval-only measurements, not live LLM or production results; details are in `eval/results.json`.
+- Security validation: `python -m pytest` — 20 passed; Ruff — passed; `npm run build` — passed.

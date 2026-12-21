@@ -3,6 +3,7 @@ from io import BytesIO
 import pytest
 from docx import Document as WordDocument
 
+import app.ingestion as ingestion
 from app.ingestion import (
     ExtractedPage,
     chunk_pages,
@@ -68,3 +69,10 @@ def test_invalid_documents_are_rejected(filename: str, content: bytes, message: 
 def test_chunk_parameters_are_validated() -> None:
     with pytest.raises(ValueError, match="chunk_words"):
         chunk_pages([ExtractedPage(1, "logical", "some words")], chunk_words=3, overlap_words=3)
+
+
+def test_docx_expansion_limit_is_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ingestion, "MAX_DOCX_UNCOMPRESSED_BYTES", 10)
+
+    with pytest.raises(ValueError, match="expands beyond"):
+        extract_pages("notes.docx", make_docx(["A regular paragraph."]))
