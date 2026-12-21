@@ -109,12 +109,15 @@ but model behavior is not a hard security boundary.
 No public deployment is included. A durable hosted deployment needs a GitHub
 remote and authenticated push access, a host account, persistent storage for
 SQLite/Qdrant, and a reachable Ollama or compatible model service. Docker and
-hosted CI were not executable from the authoring environment.
+hosted CI were not executable from the authoring environment. Current no-card
+hosting constraints and external data-processing implications are documented in
+[docs/deployment.md](docs/deployment.md).
 
 ## Project notes
 
 - Architecture and design trade-offs: [docs/architecture.md](docs/architecture.md)
 - Interview preparation: [docs/interview-prep.md](docs/interview-prep.md)
+- Deployment assessment: [docs/deployment.md](docs/deployment.md)
 - Phase-by-phase evidence and blockers: [PROGRESS.md](PROGRESS.md)
 
 No screenshot is included: a running end-to-end Docker deployment was not

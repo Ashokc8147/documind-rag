@@ -12,7 +12,7 @@
 | 6. Evaluation | Complete | 30 questions (25 answerable, 5 unanswerable), 25 fact chunks; deterministic offline dense-only vs dense+BM25+RRF+lexical-reranker benchmark and regression test. |
 | 7. Security and reliability | Complete | API-key authentication, owner-scoped catalog/vector retrieval, per-user limits, production key validation, filename/content safeguards, prompt-injection boundaries, request IDs and structured error logging; API tests cover isolation and configured limits. |
 | 8. Tests, Docker and CI | Complete, CI pending | 23 backend tests, Ruff, frontend build, Dockerfiles and Compose; GitHub Actions includes backend/frontend Docker builds. Docker and hosted Actions cannot be run without Docker or a GitHub remote. |
-| 9. Deployment | Blocked | Requires a GitHub remote/authenticated push and host account; public deployment also needs persistent SQLite/Qdrant storage and a reachable model service. |
+| 9. Deployment | Blocked | GitHub remote exists but push is waiting on user Git Credential Manager sign-in. No host is selected; free hosting options have ephemeral storage or paid Docker requirements. Hosted inference sends document excerpts to a third party and needs explicit approval. Details in `docs/deployment.md`. |
 | 10. Documentation | Complete | README setup, measured results and limitations; 20 interview Q&As and three evidence-backed resume bullets. No screenshot fabricated; no end-to-end deployment was available to capture. |
 
 ## Environment notes
