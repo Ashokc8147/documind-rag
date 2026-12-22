@@ -43,6 +43,7 @@ def test_qdrant_rest_adapter_creates_scoped_collection_and_queries() -> None:
     index.upsert([chunk], [[0.1, 0.2, 0.3]])
     matches = index.search("user-1", [0.1, 0.2, 0.3], limit=5)
     index.delete_document("user-1", "doc-1")
+    index.reset_collection()
 
     assert matches == [(point_id, 0.8)]
     assert requests[0].headers["api-key"] == "private-api-key"
@@ -52,4 +53,7 @@ def test_qdrant_rest_adapter_creates_scoped_collection_and_queries() -> None:
     assert query["filter"]["must"][0]["match"]["value"] == "user-1"
     delete = json.loads(requests[4].content)
     assert delete["filter"]["must"][1]["match"]["value"] == "doc-1"
+    assert requests[5].method == "DELETE"
+    assert requests[5].url.path.endswith("/collections/test_collection")
+    assert json.loads(requests[6].content)["vectors"] == {"size": 3, "distance": "Cosine"}
     index.close()

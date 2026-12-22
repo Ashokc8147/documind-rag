@@ -195,6 +195,8 @@ class DocumentVectorStore(VectorIndex):
 
     def delete_document(self, owner_id: str, document_id: str) -> None: ...
 
+    def reset_collection(self) -> None: ...
+
 
 class QdrantVectorIndex(DocumentVectorStore):
     def __init__(
@@ -210,6 +212,7 @@ class QdrantVectorIndex(DocumentVectorStore):
         ):
             raise ValueError("Qdrant collection name contains unsupported characters.")
         self.collection = collection
+        self.vector_size = vector_size
         self._collection_url = f"/collections/{quote(collection, safe='')}"
         headers = {"api-key": api_key} if api_key else {}
         self.client = httpx.Client(
@@ -275,6 +278,15 @@ class QdrantVectorIndex(DocumentVectorStore):
                     ]
                 }
             },
+        )
+        response.raise_for_status()
+
+    def reset_collection(self) -> None:
+        response = self.client.delete(self._collection_url)
+        response.raise_for_status()
+        response = self.client.put(
+            self._collection_url,
+            json={"vectors": {"size": self.vector_size, "distance": "Cosine"}},
         )
         response.raise_for_status()
 

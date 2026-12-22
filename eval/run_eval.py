@@ -25,7 +25,9 @@ ABSTENTION_THRESHOLD = 0.005
 class HashingEmbeddings:
     """Deterministic feature hashing for an offline, reproducible benchmark."""
 
-    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: Sequence[str], *, task_type: str = "RETRIEVAL_DOCUMENT"
+    ) -> list[list[float]]:
         return [self.vectorize(text) for text in texts]
 
     @staticmethod

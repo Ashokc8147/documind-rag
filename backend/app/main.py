@@ -9,19 +9,26 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from pathlib import PurePath, PureWindowsPath
+from pathlib import Path, PurePath, PureWindowsPath
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 
-from app.api_models import AskRequest, CitationResponse, DocumentResponse, HealthResponse
+from app.api_models import (
+    AskRequest,
+    CitationResponse,
+    DocumentResponse,
+    HealthResponse,
+    SessionResponse,
+)
 from app.config import Settings
 from app.generation import ABSTENTION, AnswerGenerator
 from app.ingestion import chunk_pages, content_digest, extract_pages, read_upload
-from app.providers import ChatModel, EmbeddingProvider, OllamaProvider
+from app.providers import ChatModel, EmbeddingProvider, GeminiProvider, OllamaProvider
 from app.retrieval import (
     ChunkRecord,
     CrossEncoderReranker,
@@ -29,7 +36,7 @@ from app.retrieval import (
     LexicalReranker,
     Reranker,
 )
-from app.security import UserRateLimiter
+from app.security import UserRateLimiter, create_guest_token, verify_guest_token
 from app.storage import (
     Catalog,
     DocumentRecord,
@@ -53,6 +60,9 @@ class Runtime:
 
 def build_runtime(settings: Settings) -> Runtime:
     catalog = Catalog(settings.database_path)
+    catalog_was_missing = (
+        settings.database_path != ":memory:" and not catalog.path.exists()
+    )
     catalog.initialize()
     vectors = QdrantVectorIndex(
         settings.qdrant_url,
@@ -60,11 +70,21 @@ def build_runtime(settings: Settings) -> Runtime:
         settings.embedding_dimension,
         settings.qdrant_api_key,
     )
-    provider = OllamaProvider(
-        settings.ollama_base_url,
-        settings.chat_model,
-        settings.embedding_model,
-    )
+    if settings.model_provider == "gemini":
+        provider = GeminiProvider(
+            settings.gemini_api_key,
+            settings.gemini_chat_model,
+            settings.gemini_embedding_model,
+            settings.embedding_dimension,
+        )
+    else:
+        provider = OllamaProvider(
+            settings.ollama_base_url,
+            settings.chat_model,
+            settings.embedding_model,
+        )
+    if settings.reset_vectors_on_empty_catalog and catalog_was_missing:
+        vectors.reset_collection()
     reranker: Reranker
     if settings.reranker_enabled:
         reranker = CrossEncoderReranker(settings.reranker_model)
@@ -98,11 +118,19 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     config = settings or Settings()
     api_keys = config.api_key_entries()
     if config.app_env.strip().casefold() == "production":
-        if not api_keys or any(len(token) < 32 for token in api_keys):
+        if (not api_keys and not config.guest_sessions_enabled) or any(
+            len(token) < 32 for token in api_keys
+        ):
             raise ValueError(
-                "Production requires configured API keys of at least 32 characters."
+                "Production requires API keys with at least 32 characters "
+                "or enabled signed guest sessions."
             )
+    if config.model_provider == "gemini" and not config.gemini_api_key.strip():
+        raise ValueError("GEMINI_API_KEY is required for the Gemini provider.")
+    if config.guest_sessions_enabled and len(config.session_signing_key.encode("utf-8")) < 32:
+        raise ValueError("Guest sessions require SESSION_SIGNING_KEY of at least 32 characters.")
     rate_limiter = UserRateLimiter(config.rate_limit_per_minute)
+    session_limiter = UserRateLimiter(config.guest_session_rate_limit_per_minute)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -169,6 +197,13 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             ):
                 rate_limiter.check(owner_id)
                 return owner_id
+        guest_owner = verify_guest_token(
+            credentials.credentials,
+            config.session_signing_key,
+        )
+        if guest_owner is not None:
+            rate_limiter.check(guest_owner)
+            return guest_owner
         raise HTTPException(
             status_code=401,
             detail="Invalid bearer token.",
@@ -181,6 +216,37 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
         return HealthResponse(status="ok")
+
+    @app.get("/api/config")
+    async def public_config() -> dict[str, bool]:
+        return {
+            "guest_sessions_enabled": config.guest_sessions_enabled,
+            "cloud_model_warning": config.model_provider == "gemini",
+        }
+
+    if config.guest_sessions_enabled:
+
+        @app.post("/api/session", response_model=SessionResponse)
+        async def create_session(request: Request) -> SessionResponse:
+            client_ip = request.client.host if request.client else "unknown"
+            session_limiter.check(client_ip)
+            token, owner_id = create_guest_token(
+                config.session_signing_key,
+                config.guest_session_lifetime_seconds,
+            )
+            logger.info("guest_session_created owner_id=%s", owner_id)
+            return SessionResponse(token=token)
+
+    static_dir = Path(__file__).resolve().parents[1] / "static"
+    assets_dir = static_dir / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    if (static_dir / "index.html").is_file():
+
+        @app.get("/", include_in_schema=False)
+        async def frontend_index() -> FileResponse:
+            return FileResponse(static_dir / "index.html")
 
     @app.post("/api/documents", response_model=DocumentResponse, status_code=201)
     async def upload_document(
@@ -222,7 +288,10 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             for offset in range(0, len(chunks), 64):
                 batch = chunks[offset : offset + 64]
                 vectors.extend(
-                    await app_runtime.embeddings.embed([chunk.text for chunk in batch])
+                    await app_runtime.embeddings.embed(
+                        [chunk.text for chunk in batch],
+                        task_type="RETRIEVAL_DOCUMENT",
+                    )
                 )
             if any(len(vector) != config.embedding_dimension for vector in vectors):
                 raise RuntimeError("Embedding dimensions do not match Qdrant collection settings.")

@@ -14,7 +14,9 @@ from app.retrieval import (
 
 
 class FakeEmbeddings:
-    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: Sequence[str], *, task_type: str = "RETRIEVAL_DOCUMENT"
+    ) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
 

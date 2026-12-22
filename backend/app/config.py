@@ -1,5 +1,7 @@
 """Typed application configuration."""
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,6 +11,10 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     api_keys: str = ""
+    model_provider: Literal["ollama", "gemini"] = "ollama"
+    gemini_api_key: str = ""
+    gemini_chat_model: str = "gemini-2.5-flash"
+    gemini_embedding_model: str = "gemini-embedding-001"
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
     qdrant_collection: str = "documind_chunks"
@@ -23,6 +29,11 @@ class Settings(BaseSettings):
     max_documents_per_user: int = Field(default=100, gt=0)
     max_question_chars: int = Field(default=2000, gt=0, le=2000)
     rate_limit_per_minute: int = Field(default=30, gt=0)
+    guest_sessions_enabled: bool = False
+    session_signing_key: str = ""
+    guest_session_rate_limit_per_minute: int = Field(default=5, gt=0)
+    guest_session_lifetime_seconds: int = Field(default=30 * 24 * 60 * 60, gt=0)
+    reset_vectors_on_empty_catalog: bool = False
     allowed_origins: str = "http://localhost:5173"
 
     def api_key_entries(self) -> dict[str, str]:

@@ -27,3 +27,7 @@ class CitationResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+class SessionResponse(BaseModel):
+    token: str

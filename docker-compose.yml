@@ -39,9 +39,18 @@ services:
     environment:
       APP_ENV: development
       API_KEYS: ${API_KEYS:-local-demo-key:demo-user}
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-ollama}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-2.5-flash}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       QDRANT_URL: http://qdrant:6333
       OLLAMA_BASE_URL: http://ollama:11434
       DATABASE_PATH: /data/documind.sqlite3
+      GUEST_SESSIONS_ENABLED: ${GUEST_SESSIONS_ENABLED:-false}
+      SESSION_SIGNING_KEY: ${SESSION_SIGNING_KEY:-}
+      GUEST_SESSION_RATE_LIMIT_PER_MINUTE: ${GUEST_SESSION_RATE_LIMIT_PER_MINUTE:-5}
+      GUEST_SESSION_LIFETIME_SECONDS: ${GUEST_SESSION_LIFETIME_SECONDS:-2592000}
+      RESET_VECTORS_ON_EMPTY_CATALOG: ${RESET_VECTORS_ON_EMPTY_CATALOG:-false}
       ALLOWED_ORIGINS: http://localhost
     volumes:
       - backend_data:/data

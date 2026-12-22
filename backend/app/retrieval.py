@@ -133,7 +133,9 @@ class HybridRetriever:
         if not owned_corpus:
             return []
 
-        vector = (await self.embeddings.embed([query]))[0]
+        vector = (
+            await self.embeddings.embed([query], task_type="RETRIEVAL_QUERY")
+        )[0]
         dense_ids = self.vector_index.search(owner_id, vector, self.dense_candidates)
         chunks_by_id = {chunk.point_id: chunk for chunk in owned_corpus}
         dense = [

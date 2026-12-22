@@ -48,8 +48,40 @@ export default function App() {
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [guestMode, setGuestMode] = useState(false);
+  const [cloudModels, setCloudModels] = useState(false);
   const chatEnd = useRef(null);
   const fileInput = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function initializeSession() {
+      try {
+        const response = await fetch(`${API_BASE}/api/config`);
+        if (!response.ok) return;
+        const config = await response.json();
+        if (cancelled) return;
+        setGuestMode(config.guest_sessions_enabled);
+        setCloudModels(config.cloud_model_warning);
+        if (config.guest_sessions_enabled && !localStorage.getItem(TOKEN_KEY)) {
+          const sessionResponse = await fetch(`${API_BASE}/api/session`, { method: "POST" });
+          if (!sessionResponse.ok) return;
+          const session = await sessionResponse.json();
+          if (cancelled) return;
+          localStorage.setItem(TOKEN_KEY, session.token);
+          setToken(session.token);
+          setTokenDraft(session.token);
+          setNotice("Private guest workspace ready.");
+        }
+      } catch {
+        // Manual API-token mode remains available when config discovery fails.
+      }
+    }
+    initializeSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadDocuments = useCallback(async () => {
     if (!token) {
@@ -228,7 +260,9 @@ export default function App() {
         </a>
         <div className="topbar-right">
           <span className={`connection-dot ${token ? "online" : ""}`} />
-          <span className="connection-label">{token ? "Private workspace" : "Not connected"}</span>
+          <span className="connection-label">
+            {token ? (guestMode ? "Guest workspace" : "Private workspace") : "Not connected"}
+          </span>
           <a className="github-link" href="https://github.com/" target="_blank" rel="noreferrer">
             Built for your docs <span aria-hidden="true">↗</span>
           </a>
@@ -246,7 +280,9 @@ export default function App() {
           </div>
 
           <form className="token-card" onSubmit={saveToken}>
-            <label htmlFor="api-token">Workspace access token</label>
+            <label htmlFor="api-token">
+              {guestMode ? "Guest or workspace access token" : "Workspace access token"}
+            </label>
             <div className="token-row">
               <input
                 autoComplete="off"
@@ -260,7 +296,11 @@ export default function App() {
                 {token ? "Save" : "Connect"}
               </button>
             </div>
-            <p>Stored in this browser only. Your documents stay private to your account.</p>
+            <p>
+              {cloudModels
+                ? "Cloud model mode: document text and questions are sent to the configured provider."
+                : "Stored in this browser only. Your documents stay private to your account."}
+            </p>
           </form>
 
           <form className="upload-card" onSubmit={uploadFile}>

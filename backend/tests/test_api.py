@@ -12,7 +12,9 @@ from app.storage import Catalog, DocumentVectorStore
 
 
 class FakeModels:
-    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: Sequence[str], *, task_type: str = "RETRIEVAL_DOCUMENT"
+    ) -> list[list[float]]:
         return [[1.0, 0.0] for _ in texts]
 
 
@@ -42,6 +44,9 @@ class FakeVectors(DocumentVectorStore):
             for point_id, point in self.points.items()
             if point[:2] != (owner_id, document_id)
         }
+
+    def reset_collection(self) -> None:
+        self.points.clear()
 
 
 @pytest.fixture
