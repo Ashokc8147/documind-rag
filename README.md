@@ -10,7 +10,8 @@ sufficient evidence, the API abstains.
 - Page-aware extraction and overlapping chunks; PDF pages are physical, while
   DOCX and Markdown citations are labeled logical pages.
 - Dense and BM25 retrieval fused with reciprocal-rank fusion, followed by a
-  configurable reranker.
+  configurable reranker, with a guarded dense fallback for queries without
+  lexical overlap.
 - Ollama chat and embedding providers behind swappable Python protocols.
 - FastAPI bearer-token authentication, per-user document ownership, upload and
   question limits, and request rate limiting.
@@ -86,8 +87,8 @@ The benchmark ran on 30 questions (25 answerable and 5 unanswerable), with
 | MRR @ 5 | 0.7733 | 0.9000 |
 | Evidence-support proxy | 0.9200 | 0.9200 |
 | False-accept rate on unanswerables | 0/5 (0%) | 0/5 (0%) |
-| Median retrieval latency | 0.546 ms | 1.395 ms |
-| p95 retrieval latency | 0.927 ms | 3.058 ms |
+| Median retrieval latency | 0.454 ms | 0.891 ms |
+| p95 retrieval latency | 0.595 ms | 1.098 ms |
 
 The offline baseline uses deterministic SHA-256 feature hashing rather than a
 learned embedding model. The evidence-support score is lexical recall of

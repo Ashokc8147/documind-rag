@@ -156,7 +156,9 @@ export default function App() {
       setMessages((current) =>
         current.map((message) => ({
           ...message,
-          citations: message.citations.filter((citation) => citation.document_id !== documentId),
+          citations: (message.citations ?? []).filter(
+            (citation) => citation.document_id !== documentId,
+          ),
         })),
       );
       setNotice("Document removed.");
@@ -169,7 +171,7 @@ export default function App() {
     event.preventDefault();
     const text = question.trim();
     if (!text || !token || busy) return;
-    const userMessage = { id: crypto.randomUUID(), role: "user", text };
+    const userMessage = { id: crypto.randomUUID(), role: "user", text, citations: [] };
     const assistantMessage = {
       id: crypto.randomUUID(),
       role: "assistant",
@@ -436,7 +438,7 @@ export default function App() {
                           {message.text ? renderCitedText(message.text) : <span className="typing-dots">•••</span>}
                           {message.streaming && message.text && <span className="cursor" />}
                         </div>
-                        {message.citations.length > 0 && (
+                        {message.citations?.length > 0 && (
                           <div className="citations">
                             <p className="citation-heading">SOURCES IN YOUR LIBRARY</p>
                             {message.citations.map((citation) => (

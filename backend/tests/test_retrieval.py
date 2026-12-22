@@ -60,6 +60,46 @@ async def test_hybrid_retrieval_fuses_dense_and_bm25_and_scopes_owner() -> None:
     assert index.seen_owner == "alice"
 
 
+@pytest.mark.asyncio
+async def test_hybrid_retrieval_falls_back_to_dense_for_zero_lexical_overlap() -> None:
+    relevant = chunk("relevant", "A resume with engineering and project experience.")
+    less_relevant = chunk("less-relevant", "A resume with education and skills.")
+    index = FakeVectorIndex([("relevant", 0.91), ("less-relevant", 0.42)])
+    retriever = HybridRetriever(FakeEmbeddings(), index)
+
+    results = await retriever.retrieve(
+        "summarize", "alice", [relevant, less_relevant]
+    )
+
+    assert [result.chunk.point_id for result in results] == [
+        "relevant",
+        "less-relevant",
+    ]
+    assert [result.score for result in results] == [0.91, 0.42]
+
+
+@pytest.mark.asyncio
+async def test_hybrid_retrieval_omits_zero_score_lexical_candidates() -> None:
+    unrelated = chunk("unrelated", "A policy describes the office schedule.")
+    index = FakeVectorIndex([])
+    retriever = HybridRetriever(FakeEmbeddings(), index)
+
+    results = await retriever.retrieve("summarize", "alice", [unrelated])
+
+    assert results == []
+
+
+@pytest.mark.asyncio
+async def test_hybrid_retrieval_abstains_when_dense_fallback_is_weak() -> None:
+    unrelated = chunk("unrelated", "A policy describes the office schedule.")
+    index = FakeVectorIndex([("unrelated", 0.29)])
+    retriever = HybridRetriever(FakeEmbeddings(), index)
+
+    results = await retriever.retrieve("summarize", "alice", [unrelated])
+
+    assert results == []
+
+
 def test_lexical_reranker_prefers_direct_evidence() -> None:
     direct = chunk("direct", "The workspace retention period is 30 days.")
     vague = chunk("vague", "Documents are retained for a while.")

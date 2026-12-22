@@ -18,6 +18,8 @@ STOP_WORDS = {
     "when", "where", "which", "who", "why", "with", "you", "your",
 }
 
+DENSE_FALLBACK_MINIMUM_SCORE = 0.3
+
 
 @dataclass(frozen=True)
 class ChunkRecord:
@@ -146,9 +148,16 @@ class HybridRetriever:
 
         tokenized = [tokenize(chunk.text) for chunk in owned_corpus]
         bm25 = BM25Okapi(tokenized)
-        lexical_scores = bm25.get_scores(tokenize(query))
+        query_tokens = set(tokenize(query))
+        lexical_scores = bm25.get_scores(list(query_tokens))
         lexical_ranked = sorted(
-            zip(owned_corpus, lexical_scores, strict=True),
+            (
+                (chunk, score)
+                for chunk, terms, score in zip(
+                    owned_corpus, tokenized, lexical_scores, strict=True
+                )
+                if query_tokens.intersection(terms)
+            ),
             key=lambda item: item[1],
             reverse=True,
         )[: self.lexical_candidates]
@@ -166,6 +175,14 @@ class HybridRetriever:
         reranked = self.reranker.rerank(
             query, shortlist[: max(limit, self.dense_candidates, self.lexical_candidates)]
         )
+        if reranked and all(score == 0 for _, score in reranked):
+            dense_ranked = sorted(dense, key=lambda item: item[1], reverse=True)
+            reranked = (
+                dense_ranked
+                if dense_ranked
+                and dense_ranked[0][1] >= DENSE_FALLBACK_MINIMUM_SCORE
+                else []
+            )
         return [
             RetrievedChunk(chunk=chunk, score=score, citation_id=f"S{rank}")
             for rank, (chunk, score) in enumerate(reranked[:limit], start=1)
